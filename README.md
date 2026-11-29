@@ -1,7 +1,5 @@
-# Black Souls II บนเว็บ
+# Black Souls II on the Web
 
-**[▶ เปิดเกมในเบราว์เซอร์](https://mick555kill.github.io/black-souls-ii-web-runtime/)**
+**[▶ Play the game in your browser](https://mick555kill.github.io/black-souls-ii-web-runtime/)**
 
-เมื่อเปิดเว็บแล้ว กด **เลือกโฟลเดอร์เกม** แล้วเลือกโฟลเดอร์ BLACK SOULS II ที่มี `Game.rgss3a` อยู่ข้างใน
-
-[คู่มือภาษาไทย](START_TH.md)
+Once the webpage is open, click **Select Game Folder** and choose the `BLACK SOULS II` folder that contains the `Game.rgss3a` file.
