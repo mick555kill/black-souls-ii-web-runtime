@@ -209,6 +209,7 @@
     self.width = 544;
     self.height = 416;
     self.brightness = 255;
+    self.screen_frozen = false;
     self.frame_rate = 60;
     self.frame_count = 0;
     (function(self, $parent_nesting) {
@@ -280,14 +281,26 @@
       return self.$fade_to(255, duration)
     });
     $defs(self, '$frame_reset', $return_val(nil));
-    $defs(self, '$freeze', $return_val(nil));
+    $defs(self, '$freeze', function $$freeze() {
+      var self = this;
+
+
+      self.screen_frozen = true;
+      return nil;
+    });
     $defs(self, '$transition', function $$transition(duration, filename, vague) {
       var self = this;
+      if (self.screen_frozen == null) self.screen_frozen = nil;
 
       
       if (duration == null) duration = 10;
       if (filename == null) filename = "";
       if (vague == null) vague = 40;
+      if ($truthy(self.screen_frozen)) {
+
+        self.screen_frozen = false;
+        self['$brightness='](255);
+      };
       return self.$wait(duration);
     }, -1);
     $defs(self, '$snap_to_bitmap', function $$snap_to_bitmap() {

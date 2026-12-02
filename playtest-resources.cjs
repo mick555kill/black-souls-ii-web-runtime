@@ -64,7 +64,35 @@ function checkAutorun(){
   enabled.add(1);assert.equal(method.call(map),a);a.trigger=false;assert.equal(method.call(map),b);
   assert.deepEqual(runs,[2,1,2]);
 }
+
+function checkReturnToTitle(){
+  const {Graphics,SceneManager,gvars}=Opal;
+  gvars.data_system=Opal.RPG.System.$new();
+  gvars.data_actors=[Opal.nil];
+  gvars.data_common_events=[Opal.nil];
+  Opal.DataManager.$create_game_objects();
+
+  const end=SceneManager.$goto(Opal.Scene_End);
+  end.$start();end.$post_start();
+  for(let i=0;i<10;i++)end.$update();
+  end.command_window.$select_symbol('to_title');
+  end.command_window.$process_ok();
+  assert.equal(Number(Graphics.$brightness()),0,'the end menu fades out');
+  end.$pre_terminate();end.$terminate();
+
+  const title=SceneManager.$scene();
+  assert.equal(title.$$class,Opal.Scene_Title);
+  title.$start();title.$post_start();
+  assert.equal(Number(Graphics.$brightness()),255,'the returning title is visible');
+
+  Graphics['$brightness='](96);
+  Graphics.$transition(0);
+  assert.equal(Number(Graphics.$brightness()),96,'a second transition preserves an intentional dim');
+  Graphics.$freeze();Graphics.$transition(0);
+  assert.equal(Number(Graphics.$brightness()),255,'a zero-frame transition also reveals the new scene');
+}
+
 (async()=>{
-  checkArtOwnership();checkSaves();checkAutorun();await checkImageFiles();
-  console.log('PASS image lifetime, bounded file reads, portable and legacy checkpoints, and autorun ordering');
+  checkArtOwnership();checkSaves();checkReturnToTitle();checkAutorun();await checkImageFiles();
+  console.log('PASS image lifetime, bounded file reads, portable and legacy checkpoints, return to title, and autorun ordering');
 })().catch(error=>{console.error(error);process.exitCode=1;});

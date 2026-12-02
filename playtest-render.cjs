@@ -249,7 +249,7 @@ async function checkFilterControls(context){
   const tab=await context.newPage(),url=require('node:url').pathToFileURL(path.join(__dirname,'index.html')).href;
   try{
     await tab.goto(url);
-    const menu=tab.locator('.pad-settings summary'),level=tab.getByLabel('อัปสเกลภาพ'),rate=tab.locator('#render-rate');
+    const menu=tab.locator('.pad-settings summary'),level=tab.getByLabel('Upscaling'),rate=tab.locator('#render-rate');
     await menu.tap();
     if(await level.inputValue()!=='1')throw Error('First visit should use native resolution');
     if(await rate.inputValue()!=='30')throw Error('First visit should draw at 30 FPS');
