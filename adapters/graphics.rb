@@ -110,6 +110,7 @@ module Graphics
   @width = 544
   @height = 416
   @brightness = 255
+  @screen_frozen = false
   @frame_rate = 60
   @frame_count = 0
   class << self
@@ -149,8 +150,15 @@ module Graphics
   def self.fadein(duration); fade_to(255,duration); end
   # The RAF scheduler never accumulates missed frames.
   def self.frame_reset; nil; end
-  def self.freeze; nil; end
+  def self.freeze
+    @screen_frozen = true
+    nil
+  end
   def self.transition(duration = 10, filename = '', vague = 40)
+    if @screen_frozen
+      @screen_frozen = false
+      self.brightness = 255
+    end
     wait(duration)
   end
   def self.snap_to_bitmap
