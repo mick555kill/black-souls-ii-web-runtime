@@ -1,0 +1,17 @@
+name: Publish Android 1.0
+on:
+  push:
+    branches: [publish/android-1.0]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo '3e7101b28333351bffdd6704a72c4b8ec92c169e7103b737f39607486fb8e5e4  BS2-Offline.apk' | sha256sum --check
+          gh release create android-v1.0 BS2-Offline.apk --target 770057f40c4d538158ed036306273bf331e0cbcc --title 'BS2 Offline for Android 1.0' --notes 'Install the APK on Android 8 or newer with an up-to-date System WebView. Select the local extracted game folder containing Game.rgss3a. The runtime works offline and uses your own game files. Full gameplay on an Android device has not yet been verified.'
