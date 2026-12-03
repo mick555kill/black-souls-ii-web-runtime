@@ -72,6 +72,11 @@
    const blob=new Blob([JSON.stringify({format,version,slot:i,record:portable})],{type:'application/json'});
    const url=URL.createObjectURL(blob),a=document.createElement('a');
    a.href=url;a.download='BlackSoulsII-'+(i===AUTOSAVE_SLOT?'autosave':'file-'+(i+1))+'-'+new Date(record.time).toISOString().slice(0,10)+'.bs2save.json';
+   if(window.AndroidFiles){
+    URL.revokeObjectURL(url);
+    AndroidFiles.exportSave(a.download,await blob.text());
+    tell('Choose where to save '+label(i));return;
+   }
    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
    tell('Exported '+label(i)+'');
   }catch(e){tell(String(e.message||e));}
