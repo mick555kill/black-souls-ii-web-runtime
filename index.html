@@ -12,15 +12,15 @@ body.playing :is(input:not([type=file]),textarea,[contenteditable=true]){
   -webkit-user-select:text;user-select:text;
 }
 .playing .stage{touch-action:none}
-.playing .pad,body.preview-pad .pad{display:flex}
+.playing .pad,body.preview-pad .pad,body.editing-pad .pad{display:block}
 .pad{
-  --key:clamp(44px,8vmin,60px);
+  --key:clamp(44px,8vmin,60px);--gutter:clamp(6px,1.6vmin,16px);--control-size:var(--key);
   position:absolute;inset:0;z-index:2;pointer-events:none;
-  justify-content:space-between;align-items:flex-end;padding:clamp(6px,1.6vmin,16px);
 }
 .directions{
   --cross:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%);
-  position:relative;isolation:isolate;pointer-events:auto;touch-action:none;user-select:none;
+  --control-size:calc(3 * var(--key));
+  position:absolute;left:var(--gutter);bottom:var(--gutter);isolation:isolate;pointer-events:auto;touch-action:none;user-select:none;
   border-radius:50%;background:radial-gradient(circle,#0c0b0d55 45%,#09080b38 70%,transparent 71%);
   display:grid;grid-template:repeat(3,var(--key))/repeat(3,var(--key))}
 .directions::before,.directions::after{content:"";position:absolute;pointer-events:none;clip-path:var(--cross);z-index:-1}
@@ -32,7 +32,15 @@ body.playing :is(input:not([type=file]),textarea,[contenteditable=true]){
 .directions [data-key=left]{grid-area:2/1}
 .directions [data-key=right]{grid-area:2/3}
 .directions [data-key=down]{grid-area:3/2}
-.actions{display:flex;align-items:flex-end;gap:6px;padding-bottom:5px}
+.actions{display:contents}
+.actions button{position:absolute;right:var(--home-right,var(--gutter));bottom:calc(var(--gutter) + 5px + var(--lift,0px))}
+.actions [data-key=shift]{--home-right:calc(var(--gutter) + 2 * var(--key) + 12px)}
+.actions [data-key=cancel]{--home-right:calc(var(--gutter) + var(--key) + 6px)}
+.pad .placed{
+  inset:auto;
+  left:calc((100% - var(--control-size)) * var(--pad-x));
+  top:calc((100% - var(--control-size)) * var(--pad-y));
+}
 .pad button{
   width:var(--key);height:var(--key);padding:0;pointer-events:auto;touch-action:none;
   user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
@@ -41,10 +49,28 @@ body.playing :is(input:not([type=file]),textarea,[contenteditable=true]){
   box-shadow:0 1px 4px #0009;color:#faf5e7;font:600 20px/1 system-ui;
 }
 .pad .actions button{border-radius:50%}
-.pad .actions [data-key=ok]{margin-bottom:calc(var(--key)*.63);border-color:#e8c77c;color:#ffe7a8}
+.pad .actions [data-key=ok]{--lift:calc(var(--key)*.63);border-color:#e8c77c;color:#ffe7a8}
 .actions span{font:500 10px/1.1 system-ui}
 .pad button.pressed{background:#735938e8;border-color:#ffe7a8;transform:scale(.94)}
-.toolbar{position:fixed;top:8px;right:8px;z-index:5;display:flex;align-items:center;gap:4px;background:#171717;color:white;border-radius:5px;padding:3px}.volume{display:flex;align-items:center;gap:4px}.volume output{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums}.volume button{min-width:40px;touch-action:manipulation}
+.toolbar{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:5;display:flex;align-items:flex-start;gap:4px;max-width:calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));background:#171717;color:white;border-radius:5px;padding:3px}
+@media(max-width:600px){body:not(.playing) .toolbar{position:relative;inset:auto;width:fit-content;margin:8px max(8px,env(safe-area-inset-right)) 0 auto}}
+.volume{display:flex;align-items:center;gap:4px}.volume output{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums}.volume button{min-width:40px;touch-action:manipulation}
+#menu-items{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px}
+#menu-items[hidden],#layout-tools[hidden]{display:none}
+#menu-toggle{white-space:nowrap;min-height:44px;font-size:.875rem;touch-action:manipulation}
+#edit-layout{width:100%;margin-bottom:10px;min-height:44px;text-align:left;color:#ffe7a8}
+#layout-tools{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:3px 6px;color:#ece7db;background:#201e20}
+#layout-tools span{font-size:.875rem;max-width:24ch}
+#layout-tools button{flex:none;min-height:44px;white-space:nowrap;touch-action:manipulation}
+#layout-done{background:#e8c77c;color:#201b13;border-color:#e8c77c}
+.editing-pad .toolbar,.editing-pad main > :not(.stage):not(#layout-tools){display:none}
+.editing-pad main{display:grid;min-height:100dvh;max-width:none;padding:0;align-content:center;justify-items:center}
+.editing-pad .stage{margin:0;border:0;width:min(100%,calc((100dvh - 60px) * 1.30));touch-action:none}
+.editing-pad .pad{opacity:1!important;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.editing-pad .pad :is(.directions,.actions button){cursor:grab;outline:2px dashed #e8c77c;outline-offset:-2px}
+.editing-pad .directions button{cursor:inherit}
+.editing-pad .pad :is(.moving,:focus-visible){outline:3px solid #fff;z-index:1}
+.editing-pad .pad .moving{cursor:grabbing}
 .pad-settings summary{padding:8px 10px;cursor:pointer;color:#ffe7a8;touch-action:manipulation}
 .pad-settings .slider-panel{position:absolute;top:calc(100% + 4px);right:0;width:min(240px,94vw);padding:12px;background:#201e20;border:1px solid #777064;border-radius:6px}
 .slider-panel label{display:flex;justify-content:space-between;gap:8px}
@@ -60,18 +86,24 @@ body.playing :is(input:not([type=file]),textarea,[contenteditable=true]){
 #travel-status{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10001;background:#171614;color:#ffe8b8;border:1px solid #b5a16d;border-radius:6px;padding:10px 15px;max-width:90vw;pointer-events:none;font-size:.95rem}#autosave-status{position:absolute;left:8px;top:8px;z-index:3;pointer-events:none;background:#171614eb;color:#ffe8b8;border-radius:4px;padding:4px 9px;font-size:.85rem}
 .save-transfer summary{cursor:pointer;color:#ffe7a8;padding:10px 8px}.save-transfer .cheat-panel button{margin:5px 2px}.save-transfer output{white-space:normal;overflow-wrap:anywhere}.save-transfer select{background:#34312c;color:#fff}
 </style>
-<div class="toolbar"><details id="save-transfer" class="save-transfer"><summary>Saves</summary><div class="cheat-panel"><label>Save Slot<select id="save-transfer-slot"></select></label><button type="button" id="save-transfer-download">Download Save</button><button type="button" id="save-transfer-upload">Import Save</button><input id="save-transfer-file" type="file" accept=".rvdata2,.json,.bs2save,application/json" hidden><output id="save-transfer-status" role="status"></output></div></details><details id="cheats" class="cheats" hidden><summary>Cheats</summary>
+<div class="toolbar"><div id="menu-items"><details id="save-transfer" class="save-transfer"><summary>Saves</summary><div class="cheat-panel"><label>Save Slot<select id="save-transfer-slot"></select></label><button type="button" id="save-transfer-download">Download Save</button><button type="button" id="save-transfer-upload">Import Save</button><input id="save-transfer-file" type="file" accept=".rvdata2,.json,.bs2save,application/json" hidden><output id="save-transfer-status" role="status"></output></div></details><details id="cheats" class="cheats" hidden><summary>Cheats</summary>
 <div class="cheat-panel">
 <label><input id="one-hit" type="checkbox"> One-Hit Kill</label>
 <form id="spawn-form"><label>Category<select id="spawn-type"><option value="data_items">Items</option><option value="data_weapons">Weapons</option><option value="data_armors">Armor</option></select></label>
 <label>Select Item<select id="spawn-item" required></select></label>
 <label>Quantity<input id="spawn-count" type="number" min="1" step="1" value="1" required></label><button>Spawn Item</button></form>
 <form id="money-form"><label>Amount of Gold<input id="money-amount" type="number" min="1" step="1" value="1000" required></label><button>Add Gold</button></form>
-<form id="sen-form"><label>Current SEN: <output id="sen-current" aria-live="polite">—</output></label><label>SEN Amount<input id="sen-amount" type="number" min="1" max="100" step="1" value="10" required></label><button type="submit" value="increase">Increase SEN</button> <button type="submit" value="decrease">Decrease SEN</button></form><output id="cheat-feedback" aria-live="polite"></output></div></details><details class="pad-settings"><summary>Controls & Display</summary><div class="slider-panel"><label for="pad-transparency">Control Transparency <output id="pad-percent" for="pad-transparency">0%</output></label><div class="slider-row"><button type="button" id="pad-clearer" aria-label="Make controls more visible">−</button><input id="pad-transparency" type="range" min="0" max="100" step="5" value="0"><button type="button" id="pad-fainter" aria-label="Make controls less visible">+</button></div><label class="upscale-option" for="render-rate">Frame Rate<select id="render-rate"><option value="30">30 FPS · Power Saving</option><option value="60">60 FPS</option></select></label><label class="upscale-option" for="upscale">Upscaling
+<form id="sen-form"><label>Current SEN: <output id="sen-current" aria-live="polite">—</output></label><label>SEN Amount<input id="sen-amount" type="number" min="1" max="100" step="1" value="10" required></label><button type="submit" value="increase">Increase SEN</button> <button type="submit" value="decrease">Decrease SEN</button></form><output id="cheat-feedback" aria-live="polite"></output></div></details><details class="pad-settings"><summary>Controls & Display</summary><div class="slider-panel"><button type="button" id="edit-layout">Edit control layout</button><label for="pad-transparency">Control Transparency <output id="pad-percent" for="pad-transparency">0%</output></label><div class="slider-row"><button type="button" id="pad-clearer" aria-label="Make controls more visible">−</button><input id="pad-transparency" type="range" min="0" max="100" step="5" value="0"><button type="button" id="pad-fainter" aria-label="Make controls less visible">+</button></div><label class="upscale-option" for="render-rate">Frame Rate<select id="render-rate"><option value="30">30 FPS · Power Saving</option><option value="60">60 FPS</option></select></label><label class="upscale-option" for="upscale">Upscaling
 <select id="upscale"><option value="1">Off (1×)</option><option value="2">2×</option><option value="4">4×</option><option value="16">16×</option><option value="32">32×</option></select></label>
 <output class="filter-status" id="filter-status" role="status" hidden></output><label class="crt-option"><input type="checkbox" id="crt-toggle"> CRT Filter</label><label class="crt-option"><input type="checkbox" id="thai-toggle"> Thai In-Game Translation</label><div class="renderer-info">Renderer <output id="renderer-status">Not initialized</output></div></div></details><div class="volume" role="group" aria-label="Game Volume"><button type="button" id="quieter" aria-label="Decrease volume">−</button><output id="volume-level" aria-live="polite">100%</output><button type="button" id="louder" aria-label="Increase volume">+</button></div></div>
+<button type="button" id="menu-toggle" aria-controls="menu-items" aria-expanded="true">Hide menu</button></div>
 <main><h1>Black Souls II</h1>
 <label class="pick" id="picker">Select Game Folder <input id="folder" type="file" webkitdirectory multiple></label>
+<div id="layout-tools" role="group" aria-label="Control layout editor" hidden>
+  <span>Drag controls or use the arrow keys.</span>
+  <button type="button" id="layout-reset">Reset layout</button>
+  <button type="button" id="layout-done">Done</button>
+</div>
 <div class="stage"><canvas width="544" height="416" id="screen" tabindex="0" aria-label="Game screen"></canvas><canvas width="544" height="416" id="gpu-screen" hidden aria-hidden="true"></canvas><canvas id="crt-screen" width="1" height="1" hidden aria-hidden="true"></canvas><canvas id="scale-screen" width="1" height="1" hidden aria-hidden="true"></canvas>
   <output id="autosave-status" role="status" hidden></output><output id="travel-status" role="status" hidden></output>
   <div class="pad" role="group" aria-label="Game controls">
@@ -89,4 +121,4 @@ body.playing :is(input:not([type=file]),textarea,[contenteditable=true]){
   </div>
 </div>
 <p id="status" role="status">Select the extracted game folder containing Game.rgss3a</p><small>Arrow keys to move · Hold Shift to run · Enter/Z to confirm · Esc/X to go back</small></main>
-<script src="web/pad-settings.js?v=pixel-grid-2"></script><script src="vendor/opal.js?v=damage-popup-1"></script><script src="vendor/compiler.js"></script><script src="adapters/generated.js"></script><script src="web/host.js?v=session-load-1"></script><script src="web/images.js?v=pi4-perf-2"></script><script src="web/definitions.js?v=title-transition-1"></script><script src="web/archive.js?v=pi4-perf-2"></script><script src="web/assets.js?v=runtime-en-1"></script><script src="web/marshal.js?v=native-save-1"></script><script src="web/autotile.js?v=water-crt-1"></script><script src="web/project.js?v=runtime-en-1"></script><script src="web/screen-filter.js?v=runtime-en-1"></script><script src="web/gpu-renderer.js?v=pi4-perf-1"></script><script src="web/rgss3-display.js?v=runtime-en-1"></script><script src="web/data.js?v=gpu-1"></script><script src="web/formulas.js"></script><script src="vendor/fflate-0.8.2.js"></script><script src="web/saves.js?v=session-load-1"></script><script src="web/autosave.js?v=runtime-en-1"></script><script src="web/events.js?v=scene-preload-1"></script><script src="web/thai-pack.js?v=node-th-1"></script><script src="web/thai-lines.js?v=thai-layout-fantasy-1"></script><script src="web/thai.js?v=thai-layout-fantasy-1"></script><script src="web/native-ui.js?v=thai-layout-fantasy-1"></script><script src="web/crt.js?v=runtime-en-1"></script><script src="web/bitmap-cache.js?v=session-load-1"></script><script src="web/player.js?v=runtime-en-1"></script><script src="web/cheats.js?v=runtime-en-1"></script><script src="web/runtime-probe.js?v=session-load-1"></script><script src="web/native-save.js?v=1"></script><script src="web/save-transfer.js?v=runtime-en-1"></script></html>
+<script src="web/pad-settings.js?v=layout-1"></script><script src="vendor/opal.js?v=damage-popup-1"></script><script src="vendor/compiler.js"></script><script src="adapters/generated.js"></script><script src="web/host.js?v=session-load-1"></script><script src="web/images.js?v=pi4-perf-2"></script><script src="web/definitions.js?v=title-transition-1"></script><script src="web/archive.js?v=pi4-perf-2"></script><script src="web/assets.js?v=runtime-en-1"></script><script src="web/marshal.js?v=native-save-1"></script><script src="web/autotile.js?v=water-crt-1"></script><script src="web/project.js?v=runtime-en-1"></script><script src="web/screen-filter.js?v=runtime-en-1"></script><script src="web/gpu-renderer.js?v=pi4-perf-1"></script><script src="web/rgss3-display.js?v=runtime-en-1"></script><script src="web/data.js?v=gpu-1"></script><script src="web/formulas.js"></script><script src="vendor/fflate-0.8.2.js"></script><script src="web/saves.js?v=session-load-1"></script><script src="web/autosave.js?v=runtime-en-1"></script><script src="web/events.js?v=scene-preload-1"></script><script src="web/thai-pack.js?v=node-th-1"></script><script src="web/thai-lines.js?v=thai-layout-fantasy-1"></script><script src="web/thai.js?v=thai-layout-fantasy-1"></script><script src="web/native-ui.js?v=thai-layout-fantasy-1"></script><script src="web/crt.js?v=runtime-en-1"></script><script src="web/bitmap-cache.js?v=session-load-1"></script><script src="web/player.js?v=layout-1"></script><script src="web/cheats.js?v=runtime-en-1"></script><script src="web/runtime-probe.js?v=session-load-1"></script><script src="web/native-save.js?v=1"></script><script src="web/save-transfer.js?v=runtime-en-1"></script></html>

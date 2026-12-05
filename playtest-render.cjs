@@ -290,6 +290,75 @@ async function checkFilterControls(context){
   }finally{await tab.close();}
 }
 
+async function checkControlLayout(tab){
+  const assert=require('node:assert/strict');
+  const settings=tab.locator('.pad-settings summary'),toggle=tab.locator('#menu-toggle');
+  const pad=tab.locator('.pad'),dpad=tab.locator('.directions'),ok=tab.locator('.actions [data-key=ok]');
+  const edit=async()=>{
+    await settings.tap();
+    await tab.locator('#edit-layout').tap();
+    await tab.waitForFunction(()=>editingPadLayout);
+  };
+  await tab.locator('#save-transfer summary').tap();
+  await tab.waitForFunction(()=>checkLoop.count===0);
+  await toggle.tap();
+  await tab.waitForFunction(()=>checkLoop.count===1);
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  assert.ok(await tab.locator('#menu-items').isHidden() && await pad.isVisible());
+  assert.ok(!await tab.locator('#save-transfer').evaluate(el=>el.open));
+  await toggle.focus();
+  await tab.keyboard.press('Enter');
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+
+  await edit();
+  assert.equal(await tab.evaluate(()=>checkLoop.count),0);
+  const area=await pad.boundingBox(),box=await dpad.boundingBox();
+  await tab.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await tab.mouse.down();
+  await tab.mouse.move(area.x-20,area.y-20,{steps:4});
+  await tab.mouse.up();
+  const corner=await dpad.boundingBox();
+  assert.ok(Math.abs(corner.x-area.x)<1 && Math.abs(corner.y-area.y)<1,'D-pad clamped inside game screen');
+  for(const key of ['shift','cancel','ok']){
+    const button=tab.locator('.actions [data-key='+key+']');
+    const before=await button.boundingBox();
+    await button.focus();
+    await tab.keyboard.press('ArrowUp');
+    const after=await button.boundingBox();
+    assert.ok(Math.abs(before.y-after.y-8)<1,'Independent movement for '+key);
+  }
+  assert.ok(await tab.evaluate(()=>!heldKeys.size && !pointerPresses.size && checkLoop.count===0));
+  await tab.locator('#layout-done').tap();
+  await tab.waitForFunction(()=>checkLoop.count===1);
+  await dpad.locator('[data-key=right]').tap();
+  assert.ok(await tab.evaluate(()=>{checkLoop.pulse(15000);return hostMethods.inputTrigger('RIGHT');}));
+  await ok.tap();
+  assert.ok(await tab.evaluate(()=>{checkLoop.pulse(15020);return hostMethods.inputTrigger('C');}));
+
+  const saved=await tab.evaluate(()=>JSON.parse(localStorage.getItem('bs2.padLayout.v1')));
+  assert.deepEqual(Object.keys(saved).sort(),['cancel','dpad','ok','shift']);
+  await toggle.tap();
+  await tab.reload();
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  await toggle.tap();
+  await tab.setViewportSize({width:360,height:720});
+  assert.ok(await tab.locator('#picker').evaluate(picker=>{
+    const r=picker.getBoundingClientRect();
+    return picker.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }),'The toolbar must leave the game folder picker reachable on a phone');
+  await edit();
+  for(const [key,[x,y]] of Object.entries(saved)){
+    const control=key==='dpad'?dpad:tab.locator('.actions [data-key='+key+']');
+    const bounds=await pad.boundingBox(),b=await control.boundingBox();
+    assert.ok(Math.abs(b.x-bounds.x-(bounds.width-b.width)*x)<1,'Restored horizontal position of '+key);
+    assert.ok(Math.abs(b.y-bounds.y-(bounds.height-b.height)*y)<1,'Restored vertical position of '+key);
+  }
+  await tab.locator('#layout-reset').tap();
+  await tab.locator('#layout-done').tap();
+  assert.equal(await tab.locator('.pad .placed').count(),0);
+  assert.deepEqual(await tab.evaluate(()=>JSON.parse(localStorage.getItem('bs2.padLayout.v1'))),{});
+}
+
 // Exercise the actual page controls and frame loop with a minimal scene and
 // deterministic frame delivery. The user's game archive stays on their device.
 async function checkPlayer(context){
@@ -357,8 +426,9 @@ async function checkPlayer(context){
     }
     localStorage.removeItem('bs2.renderRate');
   });
+  await checkControlLayout(tab);
   if(errors.length)throw Error(errors.join('\n'));
-  await tab.close();return {touchTap:true,menuResume:true,visibilityResume:true};
+  await tab.close();return {touchTap:true,menuResume:true,visibilityResume:true,controlLayout:true};
 }
 
 async function run(){

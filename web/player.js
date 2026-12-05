@@ -127,8 +127,11 @@ function paintFrame(t,force=false){
  const painted=display.render();crt.draw();
  if(profileEnabled && painted)perfStats.paints++;
 }
+function gamePaused(){
+ return document.hidden || editingPadLayout || cheatMenu.open || el('save-transfer')?.open;
+}
 function scheduleTick(){
- if(active && !document.hidden && !cheatMenu.open && !el('save-transfer')?.open && animationRequest===null)
+ if(active && !gamePaused() && animationRequest===null)
   animationRequest=requestAnimationFrame(tick);
 }
 function pauseTick(){
@@ -137,7 +140,7 @@ function pauseTick(){
 }
 function tick(t){
  animationRequest=null;
- if(!active || document.hidden || cheatMenu.open || el('save-transfer')?.open)return;
+ if(!active || gamePaused())return;
  try{
   const step=1000/60;
   if(frameTime===null || t+0.5>=frameTime){
@@ -227,7 +230,7 @@ function setPointer(id,key){
 }
 onkeydown=e=>{
  const key=keys[e.key],settings=e.target.closest?.('.pad-settings');
- if(!active || !key || cheatMenu.open || el('save-transfer')?.open || e.target.closest?.('.cheats') || (settings && (settings.open || e.key==='Enter')) || (e.key==='Enter' && e.target.closest?.('.volume')))return;
+ if(!active || !key || gamePaused() || e.target.closest?.('.cheats') || (settings && (settings.open || e.key==='Enter')) || (e.key==='Enter' && e.target.closest?.('.volume, #menu-toggle')))return;
  e.preventDefault();keyboard.set(e.code,key);syncKey(key);
 };
 onkeyup=e=>{
@@ -282,7 +285,7 @@ for(const button of document.querySelectorAll('.actions [data-key]')){
  button.onlostpointercapture=button.onpointerup=button.onpointercancel=releasePointer;
 }
 el('screen').onpointerdown=e=>{
- if(!active||!scene||el('save-transfer')?.open)return;
+ if(!active||!scene||gamePaused())return;
  if(scene.browserBattleMessage){
   heldKeys.add('ok');setTimeout(()=>syncKey('ok'),100);return;
  }
