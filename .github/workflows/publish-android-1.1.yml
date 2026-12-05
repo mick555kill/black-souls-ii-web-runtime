@@ -1,0 +1,33 @@
+name: Publish Android 1.1
+on:
+  push:
+    branches: [publish/android-1.1]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish the signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: 0b5328cd46140509c7474b6aea399124c46fb36a
+          RELEASE_NOTES: |
+            **Hide menu** collapses the toolbar while keeping the on-screen controls available. Tap **Show menu** to bring it back.
+
+            Open **Controls & Display → Edit control layout** to drag the D-pad, Run, Back and OK. Tap **Done** to save the layout or **Reset layout** to restore the defaults.
+
+            **Installation**
+
+            Install the APK on Android 8 or newer with an up-to-date Android System WebView. Select your extracted game folder containing `Game.rgss3a` on launch to play offline.
+
+            **Moving a save from 1.0**
+
+            Version 1.1 installs alongside 1.0. In 1.0, choose **Saves → Download Save**. At the title screen in 1.1, choose **Saves → Import Save** and select that file.
+        run: |
+          echo '2bbdf354b52dabfcb6aeb14c4cfe88038be4bfa1006888fa2fd86547e0eaa033  BS2-Offline-1.1.apk' | sha256sum --check
+          gh release create android-v1.1 BS2-Offline-1.1.apk \
+            --target "$SOURCE_COMMIT" --title 'BS2 Offline for Android 1.1' \
+            --latest --notes "$RELEASE_NOTES"
