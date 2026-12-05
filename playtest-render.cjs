@@ -290,7 +290,7 @@ async function checkFilterControls(context){
   }finally{await tab.close();}
 }
 
-async function checkControlLayout(tab){
+async function checkControlLayout(tab,context){
   const assert=require('node:assert/strict');
   const settings=tab.locator('.pad-settings summary'),toggle=tab.locator('#menu-toggle');
   const pad=tab.locator('.pad'),dpad=tab.locator('.directions'),ok=tab.locator('.actions [data-key=ok]');
@@ -338,25 +338,32 @@ async function checkControlLayout(tab){
   const saved=await tab.evaluate(()=>JSON.parse(localStorage.getItem('bs2.padLayout.v1')));
   assert.deepEqual(Object.keys(saved).sort(),['cancel','dpad','ok','shift']);
   await toggle.tap();
-  await tab.reload();
-  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
-  await toggle.tap();
-  await tab.setViewportSize({width:360,height:720});
-  assert.ok(await tab.locator('#picker').evaluate(picker=>{
-    const r=picker.getBoundingClientRect();
-    return picker.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
-  }),'The toolbar must leave the game folder picker reachable on a phone');
-  await edit();
-  for(const [key,[x,y]] of Object.entries(saved)){
-    const control=key==='dpad'?dpad:tab.locator('.actions [data-key='+key+']');
-    const bounds=await pad.boundingBox(),b=await control.boundingBox();
-    assert.ok(Math.abs(b.x-bounds.x-(bounds.width-b.width)*x)<1,'Restored horizontal position of '+key);
-    assert.ok(Math.abs(b.y-bounds.y-(bounds.height-b.height)*y)<1,'Restored vertical position of '+key);
-  }
-  await tab.locator('#layout-reset').tap();
-  await tab.locator('#layout-done').tap();
-  assert.equal(await tab.locator('.pad .placed').count(),0);
-  assert.deepEqual(await tab.evaluate(()=>JSON.parse(localStorage.getItem('bs2.padLayout.v1'))),{});
+  const phone=await context.newPage();
+  try{
+    // Set the mobile viewport before loading the page so WebKit lays it out at phone width.
+    await phone.setViewportSize({width:360,height:720});
+    await phone.goto(tab.url());
+    const phoneToggle=phone.locator('#menu-toggle');
+    assert.equal(await phoneToggle.getAttribute('aria-expanded'),'false');
+    await phoneToggle.tap();
+    assert.ok(await phone.locator('#picker').evaluate(picker=>{
+      const r=picker.getBoundingClientRect();
+      return picker.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }),'The toolbar must leave the game folder picker reachable on a phone');
+    await phone.locator('.pad-settings summary').tap();
+    await phone.locator('#edit-layout').tap();
+    const bounds=await phone.locator('.pad').boundingBox();
+    for(const [key,[x,y]] of Object.entries(saved)){
+      const control=phone.locator(key==='dpad'?'.directions':'.actions [data-key='+key+']');
+      const b=await control.boundingBox();
+      assert.ok(Math.abs(b.x-bounds.x-(bounds.width-b.width)*x)<1,'Restored horizontal position of '+key);
+      assert.ok(Math.abs(b.y-bounds.y-(bounds.height-b.height)*y)<1,'Restored vertical position of '+key);
+    }
+    await phone.locator('#layout-reset').tap();
+    await phone.locator('#layout-done').tap();
+    assert.equal(await phone.locator('.pad .placed').count(),0);
+    assert.deepEqual(await phone.evaluate(()=>JSON.parse(localStorage.getItem('bs2.padLayout.v1'))),{});
+  }finally{await phone.close();}
 }
 
 // Exercise the actual page controls and frame loop with a minimal scene and
@@ -426,7 +433,7 @@ async function checkPlayer(context){
     }
     localStorage.removeItem('bs2.renderRate');
   });
-  await checkControlLayout(tab);
+  await checkControlLayout(tab,context);
   if(errors.length)throw Error(errors.join('\n'));
   await tab.close();return {touchTap:true,menuResume:true,visibilityResume:true,controlLayout:true};
 }
