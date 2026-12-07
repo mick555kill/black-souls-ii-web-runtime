@@ -1,0 +1,20 @@
+name: Check Android upgrade guard
+on:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/check-android-upgrade.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/check-android-upgrade.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upgrade-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n android/build.sh
+      - run: python3 android/check-upgrade.py --self-test
