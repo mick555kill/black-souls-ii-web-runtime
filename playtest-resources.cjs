@@ -92,7 +92,29 @@ function checkReturnToTitle(){
   assert.equal(Number(Graphics.$brightness()),255,'a zero-frame transition also reveals the new scene');
 }
 
+function checkFallingLeaves(){
+  const game=Opal.gvars;
+  game.game_temp=Opal.Game_Temp.$new();
+  game.game_system=Opal.Game_System.$new();
+  const spriteset=Opal.Spriteset_Map.$allocate();
+  const leaves=game.game_temp.$fallen_leaves_sprites();
+  const newLeaf=()=>Opal.Sprite_Fallen_Leaves.$new(Opal.nil,6);
+  const expired=newLeaf(),next=newLeaf(),live=newLeaf();
+  expired['$opacity='](0);next['$opacity='](0);
+  leaves.push(expired,next,live);
+  // On Map 47 a leaf removes itself from this array during its own update.
+  spriteset.$update_fallen_leaves();
+  assert.ok(expired['$disposed?']());
+  assert.deepEqual(leaves,[next,live]);
+  assert.equal(live.existCount,599);
+  spriteset.$update_fallen_leaves();
+  assert.deepEqual(leaves,[live]);
+  live['$opacity='](0);
+  spriteset.$update_fallen_leaves();
+  assert.equal(leaves.length,0);
+}
+
 (async()=>{
-  checkArtOwnership();checkSaves();checkReturnToTitle();checkAutorun();await checkImageFiles();
-  console.log('PASS image lifetime, bounded file reads, portable and legacy checkpoints, return to title, and autorun ordering');
+  checkArtOwnership();checkSaves();checkReturnToTitle();checkAutorun();checkFallingLeaves();await checkImageFiles();
+  console.log('PASS image lifetime, bounded file reads, portable and legacy checkpoints, return to title, autorun ordering, and falling leaf removal');
 })().catch(error=>{console.error(error);process.exitCode=1;});

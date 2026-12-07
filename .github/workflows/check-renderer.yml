@@ -18,6 +18,7 @@ on:
       - 'web/saves.js'
       - 'web/save-transfer.js'
       - 'playtest-resources.cjs'
+      - 'vendor/opal.js'
       - 'web/pad-settings.js'
       - 'web/cheats.js'
       - 'web/crt.js'
