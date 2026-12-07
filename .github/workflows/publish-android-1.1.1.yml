@@ -1,0 +1,27 @@
+name: Publish Android 1.1.1
+on:
+  push:
+    branches: [publish/android-1.1.1]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish the signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ebd7107e524a23255164446546769bd42c0cbb34
+          RELEASE_NOTES: |
+            Fixed the map freeze in Fuming Forest (Map 047). When a falling leaf expired, the runtime sometimes stopped with “undefined method 'update' for nil.”
+
+            Android 1.1 users can install this APK over their existing app. It uses the same package and signing certificate, so existing local saves and touch-control settings are preserved.
+
+            Requires Android 8 or later and your extracted game folder containing `Game.rgss3a`.
+        run: |
+          echo 'e5cd5c4563e89bd6495494c25bdfa8fd00971b5282f4cf6fa4b654fe45f8f032  BS2-Offline-1.1.1.apk' | sha256sum --check
+          gh release create android-v1.1.1 BS2-Offline-1.1.1.apk \
+            --target "$SOURCE_COMMIT" --title 'BS2 Offline for Android 1.1.1' \
+            --latest --notes "$RELEASE_NOTES"
