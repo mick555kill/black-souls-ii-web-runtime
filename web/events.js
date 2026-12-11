@@ -3,6 +3,23 @@
 const sceneYield=Symbol('scene yield');
 let handlingSceneCommand=false;
 const proto=Opal.Game_Interpreter.$$prototype;
+// The cycle reset runs after fadeout. Unset self-switches already read as false,
+// so the browser can reset the saved flags without opening every map file.
+const advancedSelfSwitches=proto.$adv_self_switches;
+proto.$adv_self_switches=function(mapId,eventId,channel,value){
+ if(mapId!=='all'||eventId!=='all'||channel!=='all'||value!==false){
+  return advancedSelfSwitches.call(this,mapId,eventId,channel,value);
+ }
+ const {data_mapinfos:maps,game_self_switches:switches}=Opal.gvars;
+ for(const key of switches.data.$keys()){
+  if(Array.isArray(key)&&key.length===3&&maps['$key?'](key[0])&&
+     Number.isInteger(key[1])&&key[1]>0&&['A','B','C','D'].includes(key[2])){
+   switches.data['$[]='](key,false);
+  }
+ }
+ switches.$on_change();
+ return maps.$keys();
+};
 proto.$create_fiber=function(){
  this.fiber=this.list===Opal.nil?Opal.nil:true;
  this.pending=null;this.commandWait=null;this.childEvent=null;this.followupInput=false;this.numberShowsGold=false;

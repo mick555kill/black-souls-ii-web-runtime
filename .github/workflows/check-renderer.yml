@@ -11,6 +11,7 @@ on:
       - 'index.html'
       - 'web/autotile.js'
       - 'web/host.js'
+      - 'web/events.js'
       - 'web/player.js'
       - 'web/bitmap-cache.js'
       - 'web/project.js'
