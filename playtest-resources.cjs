@@ -4,7 +4,7 @@ const load=name=>vm.runInThisContext(fs.readFileSync('web/'+name+'.js','utf8'),{
 globalThis.location={search:''};
 require('./vendor/opal.js');require('./vendor/compiler.js');require('./adapters/generated.js');
 globalThis.fflate=require('./vendor/fflate-0.8.2.js');
-for(const file of ['host','images','definitions','archive','project','rgss3-display','bitmap-cache','saves','autosave'])load(file);
+for(const file of ['host','images','definitions','archive','project','rgss3-display','bitmap-cache','saves','autosave','events'])load(file);
 
 async function checkImageFiles(){
   let reads=0;
@@ -114,7 +114,30 @@ function checkFallingLeaves(){
   assert.equal(leaves.length,0);
 }
 
+function checkCycleSwitchReset(){
+  const game=Opal.gvars,interpreter=Opal.Game_Interpreter.$new();
+  game.game_map=Opal.Game_Map.$allocate();
+  game.data_mapinfos=Opal.hash();
+  for(const id of [101,2])game.data_mapinfos['$[]='](id,true);
+  const saved=Opal.Game_SelfSwitches.$new();
+  const standard=[[101,11,'A'],[2,58,'B'],[2,58,'C'],[2,58,'D']];
+  const other=[[101,11,'custom'],[999,11,'A']];
+  for(const key of [...standard,...other])saved['$[]='](key,true);
+  const switches=game.game_self_switches=unpackSave(packSave(saved));
+  game.game_map['$need_refresh='](false);
+  interpreter.$load_data=()=>{throw Error('Cycle reset read a map outside the cache');};
+  assert.deepEqual(interpreter.$adv_self_switches('all','all','all',false),[101,2]);
+  for(const key of standard)assert.equal(switches['$[]'](key),false);
+  for(const key of other)assert.equal(switches['$[]'](key),true);
+  assert.equal(switches['$[]']([101,3,'A']),false,'an unset switch stays off');
+  assert.equal(switches.data.$size(),standard.length+other.length,'the reset keeps the save sparse');
+  assert.equal(game.game_map.$need_refresh(),true);
+  interpreter.$adv_self_switches(2,58,'B',true);
+  assert.equal(switches['$[]']([2,58,'B']),true,'targeted writes still work');
+  assert.equal(switches['$[]']([2,58,'C']),false);
+}
+
 (async()=>{
-  checkArtOwnership();checkSaves();checkReturnToTitle();checkAutorun();checkFallingLeaves();await checkImageFiles();
-  console.log('PASS image lifetime, bounded file reads, portable and legacy checkpoints, return to title, autorun ordering, and falling leaf removal');
+  checkArtOwnership();checkSaves();checkReturnToTitle();checkAutorun();checkFallingLeaves();checkCycleSwitchReset();await checkImageFiles();
+  console.log('PASS image lifetime, bounded file reads, portable and legacy checkpoints, return to title, autorun ordering, falling leaf removal, and next-cycle self-switch reset');
 })().catch(error=>{console.error(error);process.exitCode=1;});
